@@ -1,0 +1,70 @@
+services:
+  workload-app:
+    build: ./workload-app
+    ports:
+      - "8080:8080"
+    networks:
+      - autoscaling-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DEMO_MODE=true
+      - PROMETHEUS_URL=http://prometheus:9090
+      - KUBERNETES_NAMESPACE=predictive-autoscaling
+      - KUBERNETES_DEPLOYMENT=demo-workload
+      - MIN_REPLICAS=1
+      - MAX_REPLICAS=10
+      - REQUESTS_PER_POD=200
+      - PREDICTION_HORIZON=5
+      - COOLDOWN_SECONDS=60
+    volumes:
+      - ./data:/app/data
+      - ./ml/saved_model:/app/ml/saved_model
+    depends_on:
+      - workload-app
+    networks:
+      - autoscaling-net
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - autoscaling-net
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    depends_on:
+      - workload-app
+    networks:
+      - autoscaling-net
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/dashboard.json
+    depends_on:
+      - prometheus
+    networks:
+      - autoscaling-net
+
+networks:
+  autoscaling-net:
+    driver: bridge

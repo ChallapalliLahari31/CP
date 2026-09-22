@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: predictive-backend
+  namespace: predictive-autoscaling
+  labels:
+    app: predictive-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: predictive-backend
+  template:
+    metadata:
+      labels:
+        app: predictive-backend
+    spec:
+      serviceAccountName: predictive-backend
+      containers:
+        - name: backend
+          image: predictive-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DEMO_MODE
+              value: "false"
+            - name: PROMETHEUS_URL
+              value: "http://prometheus:9090"
+            - name: KUBERNETES_NAMESPACE
+              value: "predictive-autoscaling"
+            - name: KUBERNETES_DEPLOYMENT
+              value: "demo-workload"
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: predictive-backend
+  namespace: predictive-autoscaling
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployment-scaler
+  namespace: predictive-autoscaling
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "patch", "update"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: predictive-backend-scaler
+  namespace: predictive-autoscaling
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deployment-scaler
+subjects:
+  - kind: ServiceAccount
+    name: predictive-backend
+    namespace: predictive-autoscaling
