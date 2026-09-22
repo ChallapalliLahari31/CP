@@ -26,10 +26,3 @@ export default function App() {
     </div>
   );
 }
-
-git init
-git add .
-git commit -m "Predictive Autoscaling with Load Forecasting"
-git branch -M main
-git remote add origin https://github.com/2300033467Dheeraj/Predictive-Autoscaling-with-Load-Forecasting.git
-git push -u origin main
