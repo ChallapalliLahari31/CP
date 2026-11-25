@@ -1,9 +1,77 @@
+
+### Terminal 1 — Backend
+```bash
+python -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### Terminal 2 — Frontend
+```bash
+cd frontend
+npm run dev
+```
+
+### Terminal 3 — Workload App (optional)
+```bash
+python workload-app/app.py
+```
+
+Open **http://localhost:5173** for the dashboard.
+
+API docs: **http://localhost:8000/docs**
+
+## Load Generator
+
+Simulate traffic patterns against the workload app:
+
+```bash
+# Normal traffic
+python load-generator/load_test.py --pattern normal --rate 100 --duration 60
+
+# Gradually increasing traffic
+python load-generator/load_test.py --pattern increasing --duration 120
+
+# Sudden spike
+python load-generator/load_test.py --pattern spike --duration 90
+
+# Decreasing traffic
+python load-generator/load_test.py --pattern decreasing --duration 120
+```
+
+Options:
+- `--url` — Workload app URL (default: http://localhost:8080)
+- `--rate` — Base requests/minute
+- `--duration` — Total seconds
+- `--pattern` — normal | increasing | spike | decreasing
+
 # Predictive Autoscaling with Load Forecasting
 
 A B.Tech capstone project that monitors containerized workloads, forecasts future traffic using machine learning, and proactively recommends (or applies) Kubernetes scaling decisions.
 
 ---
+3. Increase Workload (Load Generator)
 
+Open Terminal 3 in your project root directory.
+
+Option 1: Normal Traffic
+
+Generate 100 requests per minute for 60 seconds:
+
+python load-generator/load_test.py --pattern normal --rate 100 --duration 60
+Option 2: Gradually Increasing Traffic
+python load-generator/load_test.py --pattern increasing --duration 120
+
+This simulates workload that gradually increases over time.
+
+Option 3: Sudden Traffic Spike (Recommended for Viva)
+python load-generator/load_test.py --pattern spike --duration 90
+
+This simulates a sudden increase in traffic, which is useful for demonstrating predictive scaling.
+
+Option 4: High Workload
+
+If you want to send a higher request rate:
+
+python load-generator/load_test.py --pattern normal --rate 1000 --duration 120
 ## Project Objective
 
 Improve on reactive Kubernetes Horizontal Pod Autoscaler (HPA) by **predicting future workload** and scaling **before** demand arrives.
